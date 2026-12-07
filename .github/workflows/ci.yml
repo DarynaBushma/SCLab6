@@ -1,0 +1,36 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  lint-test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Static Code Analysis (Checkstyle)
+        run: mvn checkstyle:check
+
+      - name: Run Tests Across All Microservices
+        run: mvn test
+
+      - name: Build Microservice Docker Images
+        run: |
+          docker build -f user-service/Dockerfile -t user-service:latest .
+          docker build -f expense-service/Dockerfile -t expense-service:latest .
+
+      - name: Validate Docker Compose Configuration
+        run: docker compose config

@@ -1,0 +1,10 @@
+name: Local
+variables:
+  - name: userServiceUrl
+    value: "http://localhost:8081/"
+  - name: expenseServiceUrl
+    value: "http://localhost:8080/"
+  - name: grpcHost
+    value: "localhost:9091"
+  - name: accessToken
+    value: ""

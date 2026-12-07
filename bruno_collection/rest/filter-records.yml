@@ -1,0 +1,13 @@
+info:
+  name: Filter Records (Expense Service)
+  type: http
+  seq: 7
+http:
+  method: GET
+  url: "{{expenseServiceUrl}}record?category_id=1"
+  headers:
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+settings:
+  encodeUrl: true
+  timeout: 0

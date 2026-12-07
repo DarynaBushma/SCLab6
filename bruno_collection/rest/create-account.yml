@@ -1,0 +1,21 @@
+info:
+  name: Create Account (Expense Service)
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}account"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "balance": 500.00
+      }
+settings:
+  encodeUrl: true
+  timeout: 0

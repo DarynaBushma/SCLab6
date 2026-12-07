@@ -1,0 +1,140 @@
+services:
+  user-db:
+    image: postgres:16-alpine
+    container_name: sclab6-user-db
+    environment:
+      POSTGRES_DB: ${USER_POSTGRES_DB:-user_db}
+      POSTGRES_USER: ${USER_POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${USER_POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"
+    volumes:
+      - user_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${USER_POSTGRES_USER:-postgres} -d ${USER_POSTGRES_DB:-user_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  expense-db:
+    image: postgres:16-alpine
+    container_name: sclab6-expense-db
+    environment:
+      POSTGRES_DB: ${EXPENSE_POSTGRES_DB:-expense_db}
+      POSTGRES_USER: ${EXPENSE_POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${EXPENSE_POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5434:5432"
+    volumes:
+      - expense_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EXPENSE_POSTGRES_USER:-postgres} -d ${EXPENSE_POSTGRES_DB:-expense_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.96.0
+    container_name: sclab6-otel-collector
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./monitoring/otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8889:8889"
+    depends_on:
+      - jaeger
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.54
+    container_name: sclab6-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    container_name: sclab6-prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - otel-collector
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.4.1
+    container_name: sclab6-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards/json_dashboards
+    depends_on:
+      - prometheus
+      - jaeger
+    restart: unless-stopped
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: sclab6-user-service
+    depends_on:
+      user-db:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8081
+      GRPC_PORT: 9090
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/${USER_POSTGRES_DB:-user_db}
+      SPRING_DATASOURCE_USERNAME: ${USER_POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${USER_POSTGRES_PASSWORD:-postgres}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-docker-dev-jwt-secret-key-change-me}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_ENABLED: "true"
+    ports:
+      - "8081:8081"
+      - "9091:9090"
+    restart: unless-stopped
+
+  expense-service:
+    build:
+      context: .
+      dockerfile: expense-service/Dockerfile
+    container_name: sclab6-expense-service
+    depends_on:
+      expense-db:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      otel-collector:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://expense-db:5432/${EXPENSE_POSTGRES_DB:-expense_db}
+      SPRING_DATASOURCE_USERNAME: ${EXPENSE_POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${EXPENSE_POSTGRES_PASSWORD:-postgres}
+      USER_SERVICE_GRPC_HOST: user-service
+      USER_SERVICE_GRPC_PORT: 9090
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  user_db_data:
+  expense_db_data:

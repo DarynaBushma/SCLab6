@@ -1,0 +1,21 @@
+info:
+  name: Create Category (Expense Service)
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}category"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Coffee"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0

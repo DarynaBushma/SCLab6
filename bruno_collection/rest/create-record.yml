@@ -1,0 +1,22 @@
+info:
+  name: Create Record (Expense Service)
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{expenseServiceUrl}}record"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "category_id": 1,
+        "amount": 35.00
+      }
+settings:
+  encodeUrl: true
+  timeout: 0

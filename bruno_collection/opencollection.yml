@@ -1,0 +1,5 @@
+opencollection: 1.0.0
+info:
+  name: SCLab5 Microservices (REST, JSON-RPC 2.0, gRPC)
+  summary: Microservices API collection for User Service & Expense Service
+  version: 1.0.0

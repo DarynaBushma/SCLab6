@@ -1,0 +1,21 @@
+info:
+  name: Register (User Service)
+  type: http
+  seq: 0
+http:
+  method: POST
+  url: "{{userServiceUrl}}register"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "username": "daryna",
+        "name": "Daryna Bushma",
+        "password": "StrongPassword123!"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0

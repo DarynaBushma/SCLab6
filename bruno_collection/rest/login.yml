@@ -1,0 +1,27 @@
+info:
+  name: Login (User Service)
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{userServiceUrl}}login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "username": "daryna",
+        "password": "StrongPassword123!"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        if (res.status === 200 && res.body && res.body.access_token) {
+          bru.setEnvVar("accessToken", res.body.access_token);
+        }

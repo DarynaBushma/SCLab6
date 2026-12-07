@@ -1,0 +1,18 @@
+info:
+  name: ValidateToken (gRPC AuthService)
+  type: grpc
+  seq: 1
+grpc:
+  url: "{{grpcHost}}"
+  service: "auth.AuthService"
+  method: "ValidateToken"
+  metadata:
+    - name: authorization
+      value: "Bearer {{accessToken}}"
+      disabled: false
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{accessToken}}"
+      }
